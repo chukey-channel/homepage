@@ -29,6 +29,11 @@
   .brk { margin-top: 14px; font-size: 14px; }
   .brk input { width: 64px; font-size: 16px; padding: 6px; border: 1px solid #ccc; border-radius: 8px; text-align: center; }
   .worked { margin-top: 8px; font-size: 15px; font-weight: bold; color: #b33a2b; }
+  .types { margin-top: 16px; border-top: 1px solid #f0e9dd; padding-top: 14px; }
+  .types .tlabel { font-size: 13px; color: #999; margin-bottom: 8px; }
+  .types .tbtns { display: flex; gap: 8px; }
+  .types button { flex: 1; font-size: 15px; font-weight: bold; padding: 10px 0; background: #fff; border: 2px solid #ddd; color: #555; border-radius: 10px; }
+  .types button.on { background: #1f3864; border-color: #1f3864; color: #fff; }
   .monthnav { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 10px; }
   .monthnav button { background: #fff; border: 1px solid #ddd; font-size: 18px; padding: 6px 16px; border-radius: 10px; }
   .monthnav .m { font-size: 17px; font-weight: bold; }
@@ -40,11 +45,18 @@
   tr.today-row td { background: #fce4d6; font-weight: bold; }
   tr.future td { color: #bbb; }
   td.edit { color: #d97b2f; font-weight: bold; cursor: pointer; }
+  td.kubun { font-weight: bold; color: #1f3864; font-size: 12px; }
   .totals { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 14px 18px; margin-top: 14px; font-size: 15px; }
   .totals b { color: #b33a2b; font-size: 18px; }
+  .totals .leave { display: block; margin-top: 6px; font-size: 14px; color: #1f3864; }
   .tools { margin-top: 16px; text-align: center; }
   .tools button { background: #fff; border: 1px solid #d97b2f; color: #b33a2b; font-size: 14px; font-weight: bold; padding: 10px 18px; }
   .note { color: #999; font-size: 12px; margin-top: 14px; text-align: center; }
+  .backup { display: none; background: #fff3cd; border: 1px solid #e8c9a8; color: #7a4b12;
+    border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 14px; text-align: center; }
+  .danger { margin-top: 48px; border-top: 1px dashed #ddd; padding-top: 16px; text-align: center; }
+  .danger .dlabel { font-size: 12px; color: #bbb; margin-bottom: 8px; }
+  .danger button { background: none; border: 1px solid #ddd; color: #bbb; font-size: 12px; padding: 8px 14px; }
 </style>
 </head>
 <body>
@@ -68,6 +80,10 @@
     </div>
     <div class="brk">休憩 <input type="number" id="brkInput" min="0" step="5" inputmode="numeric"> 分</div>
     <div class="worked" id="todayWorked"></div>
+    <div class="types">
+      <div class="tlabel">今日が休みの日は、こちらを押してください</div>
+      <div class="tbtns" id="typeBtns"></div>
+    </div>
   </div>
 
   <div class="monthnav">
@@ -77,18 +93,26 @@
   </div>
 
   <table>
-    <thead><tr><th>日</th><th>曜</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実働</th><th></th></tr></thead>
+    <thead><tr><th>日</th><th>曜</th><th>区分</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実働</th><th></th></tr></thead>
     <tbody id="tbody"></tbody>
   </table>
 
   <div class="totals" id="totals"></div>
 
+  <div class="backup" id="backupNote">📁 月末が近づきました。<br>今月分を「CSVで保存」しておくと、万一のときも安心です。</div>
+
   <div class="tools">
     <button id="csvBtn">この月をCSVで保存</button>
-    <button id="resetBtn" style="border-color:#bbb;color:#888;margin-left:8px;">データを全部消す</button>
+    <button id="importBtn" style="margin-left:8px;">CSVから復元</button>
+    <input type="file" id="importFile" accept=".csv,text/csv" style="display:none;">
   </div>
 
-  <p class="note">行の「直す」から、時刻の手直しができます。<br>大事な記録は、たまにCSVで保存しておくと安心です。</p>
+  <p class="note">行の「直す」から、時刻と区分の手直しができます。<br>大事な記録は、月に一度CSVで保存しておくと安心です。<br>保存したCSVは「CSVから復元」で読み込めます。</p>
+
+  <div class="danger">
+    <div class="dlabel">危険な操作（ふだんは使いません）</div>
+    <button id="resetBtn">データを全部消す</button>
+  </div>
 </main>
 
 <script>
@@ -97,6 +121,7 @@ let data = {};
 try { data = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { data = {}; }
 
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const TYPES = ["休み", "公休", "法定休日", "有休"];
 const pad = n => String(n).padStart(2, "0");
 const keyOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const todayKey = keyOf(new Date());
@@ -105,6 +130,7 @@ let viewY = new Date().getFullYear(), viewM = new Date().getMonth();
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
 function nowHM() { const n = new Date(); return pad(n.getHours()) + ":" + pad(n.getMinutes()); }
 function toMin(t) { if (!t) return null; const p = t.split(":"); return (+p[0]) * 60 + (+p[1]); }
+function typeOf(k) { const r = data[k]; return r && TYPES.includes(r.type) ? r.type : ""; }
 function worked(rec) {
   if (!rec || rec.in == null || rec.out == null) return null;
   let m = rec.out - rec.in - (rec.brk || 0);
@@ -123,13 +149,31 @@ function renderToday() {
     n.getFullYear() + "年" + (n.getMonth() + 1) + "月" + n.getDate() + "日（" + WD[n.getDay()] + "）";
   document.getElementById("nowTime").textContent = "現在 " + nowHM();
   const rec = getRec(todayKey);
+  const tp = typeOf(todayKey);
   document.getElementById("stampIn").textContent = rec && rec.inS ? rec.inS : "--:--";
   document.getElementById("stampOut").textContent = rec && rec.outS ? rec.outS : "--:--";
   document.getElementById("btnIn").disabled = !!(rec && rec.inS);
   document.getElementById("btnOut").disabled = !(rec && rec.inS) || !!(rec && rec.outS);
   document.getElementById("brkInput").value = data[todayKey] && data[todayKey].brk != null ? data[todayKey].brk : 60;
   const w = worked(rec);
-  document.getElementById("todayWorked").textContent = w != null ? "今日の実働：" + fmt(w) : "";
+  document.getElementById("todayWorked").textContent =
+    tp ? "今日は「" + tp + "」です" : (w != null ? "今日の実働：" + fmt(w) : "");
+  const box = document.getElementById("typeBtns");
+  box.innerHTML = "";
+  TYPES.forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    if (tp === t) b.className = "on";
+    b.onclick = () => setType(todayKey, tp === t ? "" : t);
+    box.appendChild(b);
+  });
+}
+
+function setType(k, t) {
+  const r = data[k] || {};
+  if (t) r.type = t; else delete r.type;
+  if (r.in || r.out || r.type) data[k] = r; else delete data[k];
+  save(); renderToday(); renderMonth();
 }
 
 function renderMonth() {
@@ -138,45 +182,42 @@ function renderMonth() {
   const tb = document.getElementById("tbody");
   tb.innerHTML = "";
   let total = 0, days = 0;
+  const counts = {}; TYPES.forEach(t => counts[t] = 0);
   for (let d = 1; d <= last; d++) {
     const dt = new Date(viewY, viewM, d);
     const k = keyOf(dt);
     const rec = getRec(k);
-    const w = worked(rec);
+    const tp = typeOf(k);
+    if (tp) counts[tp]++;
+    const w = tp ? null : worked(rec);
     if (w != null) { total += w; days++; }
     const tr = document.createElement("tr");
     if (dt.getDay() === 0) tr.className = "sun";
     if (dt.getDay() === 6) tr.className = "sat";
     if (k === todayKey) tr.className = "today-row";
     if (k > todayKey) tr.classList.add("future");
-    tr.innerHTML = "<td>" + d + "</td><td>" + WD[dt.getDay()] + "</td><td>" +
+    tr.innerHTML = "<td>" + d + "</td><td>" + WD[dt.getDay()] + "</td><td class=\"kubun\">" + tp + "</td><td>" +
       (rec ? rec.inS : "") + "</td><td>" + (rec ? rec.outS : "") + "</td><td>" +
-      (rec ? rec.brk : "") + "</td><td>" + fmt(w) + "</td>";
+      (rec ? rec.brk : "") + "</td><td>" + (tp ? "―" : fmt(w)) + "</td>";
     const td = document.createElement("td");
     td.className = "edit"; td.textContent = "直す";
     td.onclick = () => editDay(k, d);
     tr.appendChild(td);
     tb.appendChild(tr);
   }
-  document.getElementById("totals").innerHTML =
-    "出勤日数：<b>" + days + " 日</b>　合計実働：<b>" + fmt(total) + "</b>";
+  let html = "出勤日数：<b>" + days + " 日</b>　合計実働：<b>" + fmt(total) + "</b>";
+  const parts = TYPES.filter(t => counts[t] > 0).map(t => t + "：" + counts[t] + " 日");
+  if (parts.length) html += "<span class=\"leave\">" + parts.join("　") + "</span>";
+  document.getElementById("totals").innerHTML = html;
 }
 
 function stamp(kind) {
   const r = data[todayKey] || { brk: 60 };
   r[kind] = nowHM();
   if (r.brk == null) r.brk = 60;
+  if (kind === "in") delete r.type;
   data[todayKey] = r;
-  save(); document.getElementById("resetBtn").onclick = () => {
-  if (!confirm("このスマホに保存された打刻データを、全部消しますか？")) return;
-  if (!confirm("本当に消しますか？ 元に戻せません")) return;
-  localStorage.removeItem(KEY);
-  data = {};
   save(); renderToday(); renderMonth();
-  alert("白紙に戻しました");
-};
-
-renderToday(); renderMonth();
 }
 
 function editDay(k, d) {
@@ -187,12 +228,17 @@ function editDay(k, d) {
   if (no === null) return;
   const nb = prompt("休憩（分）", r.brk != null ? r.brk : 60);
   if (nb === null) return;
+  const nt = prompt("区分（出勤の日は空欄、休みの日は 休み・公休・法定休日・有休 のどれか）", r.type || "");
+  if (nt === null) return;
   const ok = t => t === "" || /^([01]?\d|2[0-3]):[0-5]\d$/.test(t);
   if (!ok(ni) || !ok(no)) { alert("時刻は 9:00 のような形で入れてください"); return; }
+  const ntt = nt.trim();
+  if (ntt !== "" && !TYPES.includes(ntt)) { alert("区分は 休み・公休・法定休日・有休 のどれかで入れてください"); return; }
   const nr = {};
   if (ni) nr.in = ni; if (no) nr.out = no;
   nr.brk = parseInt(nb, 10) || 0;
-  if (ni || no) data[k] = nr; else delete data[k];
+  if (ntt) nr.type = ntt;
+  if (ni || no || ntt) data[k] = nr; else delete data[k];
   save(); renderToday(); renderMonth();
 }
 
@@ -208,12 +254,14 @@ document.getElementById("prevM").onclick = () => { viewM--; if (viewM < 0) { vie
 document.getElementById("nextM").onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderMonth(); };
 document.getElementById("csvBtn").onclick = () => {
   const last = new Date(viewY, viewM + 1, 0).getDate();
-  let csv = "日付,曜日,出勤,退勤,休憩(分),実働\n";
+  let csv = "日付,曜日,区分,出勤,退勤,休憩(分),実働\n";
   for (let d = 1; d <= last; d++) {
     const dt = new Date(viewY, viewM, d);
-    const rec = getRec(keyOf(dt));
-    csv += keyOf(dt) + "," + WD[dt.getDay()] + "," + (rec ? rec.inS : "") + "," +
-      (rec ? rec.outS : "") + "," + (rec ? rec.brk : "") + "," + fmt(worked(rec)) + "\n";
+    const k = keyOf(dt);
+    const rec = getRec(k);
+    const tp = typeOf(k);
+    csv += k + "," + WD[dt.getDay()] + "," + tp + "," + (rec ? rec.inS : "") + "," +
+      (rec ? rec.outS : "") + "," + (rec ? rec.brk : "") + "," + (tp ? "" : fmt(worked(rec))) + "\n";
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
@@ -221,16 +269,58 @@ document.getElementById("csvBtn").onclick = () => {
   a.click();
   URL.revokeObjectURL(a.href);
 };
+function importCSVText(text) {
+  const lines = text.replace(/^\ufeff/, "").split(/\r?\n/).filter(l => l.trim() !== "");
+  if (lines.length < 2) return 0;
+  const head = lines[0].split(",");
+  const ci = name => head.findIndex(h => h.includes(name));
+  const iDate = ci("日付"), iType = ci("区分"), iIn = ci("出勤"), iOut = ci("退勤"), iBrk = ci("休憩");
+  if (iDate < 0 || iIn < 0 || iOut < 0) return 0;
+  let count = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const c = lines[i].split(",");
+    const k = (c[iDate] || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    const vi = (c[iIn] || "").trim(), vo = (c[iOut] || "").trim();
+    const vt = iType >= 0 ? (c[iType] || "").trim() : "";
+    if (!vi && !vo && !vt) continue;
+    const nr = {};
+    if (vi) nr.in = vi; if (vo) nr.out = vo;
+    nr.brk = iBrk >= 0 ? (parseInt(c[iBrk], 10) || 0) : 60;
+    if (vt && TYPES.includes(vt)) nr.type = vt;
+    data[k] = nr; count++;
+  }
+  if (count > 0) { save(); renderToday(); renderMonth(); }
+  return count;
+}
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const n = importCSVText(String(reader.result || ""));
+    alert(n > 0 ? n + "日分を復元しました" : "読み込める記録がありませんでした");
+  };
+  reader.readAsText(f);
+  e.target.value = "";
+};
+document.getElementById("resetBtn").onclick = () => {
+  if (!confirm("このスマホに保存された打刻データを、全部消しますか？")) return;
+  if (!confirm("本当に消しますか？ 元に戻せません")) return;
+  const w = prompt("最後の確認です。消す場合は「削除」と入力してください", "");
+  if (w !== "削除") { alert("やめました。データはそのままです"); return; }
+  localStorage.removeItem(KEY);
+  data = {};
+  save(); renderToday(); renderMonth();
+  alert("白紙に戻しました");
+};
+if (new Date().getDate() >= 25) document.getElementById("backupNote").style.display = "block";
 
 renderToday(); renderMonth();
 setInterval(renderToday, 30000);
 </script>
 
-<div style="margin:24px 0 8px;padding:14px;background:#FFF7EE;border:1px solid #E8C9A8;border-radius:10px;text-align:center;">
-<p style="margin:0 0 10px;font-weight:bold;color:#B33A2B;">このページをシェアする</p>
-<a href="https://twitter.com/intent/tweet?text=%E3%82%BF%E3%82%A4%E3%83%A0%E3%82%AB%E3%83%BC%E3%83%89%EF%BD%9Cchukey&amp;url=https%3A%2F%2Fchukey-channel.github.io%2Fhomepage%2Ftimecard.html" target="_blank" rel="noopener" style="display:inline-block;margin:0 6px 6px;padding:8px 18px;background:#000;color:#fff;border-radius:20px;text-decoration:none;font-weight:bold;">Xでシェア</a>
-<a href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fchukey-channel.github.io%2Fhomepage%2Ftimecard.html" target="_blank" rel="noopener" style="display:inline-block;margin:0 6px 6px;padding:8px 18px;background:#06C755;color:#fff;border-radius:20px;text-decoration:none;font-weight:bold;">LINEで送る</a>
-</div>
 <script data-goatcounter="https://chukey.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
