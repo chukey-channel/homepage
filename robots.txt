@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /my-timecard.html
+Disallow: /restore-timecard.html
+
+Sitemap: https://chukey-channel.github.io/homepage/sitemap.xml
