@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お店を探す｜chukey のホームページ</title>
+<meta name="description" content="chukey が紹介するお店を、地域とジャンルから探せます。ボタンを押すだけで絞り込みできます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chukey-channel.github.io/homepage/shops.html">
+<meta property="og:title" content="お店を探す｜chukey のホームページ">
+<meta property="og:description" content="紹介したお店を地域・ジャンルで探せます。">
+<meta property="og:image" content="https://chukey-channel.github.io/homepage/ogp.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: #faf6ef; color: #333; line-height: 1.7; }
+  header { background: linear-gradient(135deg, #b33a2b, #d97b2f); color: #fff; text-align: center; padding: 40px 20px 32px; }
+  header h1 { font-size: 26px; letter-spacing: 0.05em; }
+  header p { font-size: 14px; opacity: 0.95; margin-top: 6px; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 18px 10px; }
+  .filters { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+  .filters .label { font-weight: bold; color: #b33a2b; margin: 8px 0 6px; font-size: 15px; }
+  .filters .label:first-child { margin-top: 0; }
+  .fbtn { display: inline-block; border: 2px solid #b33a2b; background: #fff; color: #b33a2b; border-radius: 22px; padding: 8px 20px; font-size: 16px; margin: 0 8px 8px 0; cursor: pointer; font-family: inherit; }
+  .fbtn.on { background: #b33a2b; color: #fff; }
+  .count { font-size: 14px; color: #666; margin: 4px 0 12px; }
+  .shop { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+  .shop img.photo { width: 100%; height: 190px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 12px; }
+  .shop h3 { font-size: 19px; margin-bottom: 4px; }
+  .tags { margin-bottom: 8px; }
+  .tag { display: inline-block; background: #fdf0e6; color: #b33a2b; border: 1px solid #e8c9a8; border-radius: 12px; padding: 2px 10px; font-size: 12.5px; margin-right: 6px; }
+  .shop p { font-size: 14.5px; color: #444; }
+  .shop .info { font-size: 13.5px; color: #666; margin-top: 8px; }
+  .shop a.btn { display: inline-block; margin-top: 12px; background: #b33a2b; color: #fff; text-decoration: none; padding: 9px 20px; border-radius: 20px; font-size: 15px; }
+  .empty { background: #fff; border-radius: 12px; padding: 24px; text-align: center; color: #888; display: none; }
+  .back { display: inline-block; margin: 14px 0 4px; color: #b33a2b; }
+  footer { text-align: center; padding: 18px; color: #999; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔍 お店を探す</h1>
+  <p>ボタンを押すだけで、地域とジャンルで絞り込めます</p>
+</header>
+<main>
+  <div class="filters">
+    <div class="label">地域</div>
+    <div id="areaBtns">
+      <button class="fbtn on" data-area="all">すべて</button>
+      <button class="fbtn" data-area="sapporo">札幌</button>
+    </div>
+    <div class="label">ジャンル</div>
+    <div id="genreBtns">
+      <button class="fbtn on" data-genre="all">すべて</button>
+      <button class="fbtn" data-genre="izakaya">居酒屋</button>
+    </div>
+  </div>
+
+  <p class="count" id="count"></p>
+  <div id="list">
+    <div class="shop" data-area="sapporo" data-genre="izakaya">
+      <img class="photo" src="uwajima-1.jpg" alt="うわじま場所 札幌桑園店">
+      <h3>鰤しゃぶと鯛めし うわじま場所 札幌桑園店</h3>
+      <div class="tags"><span class="tag">札幌・桑園</span><span class="tag">居酒屋</span><span class="tag">鰤しゃぶ</span><span class="tag">鯛めし</span></div>
+      <p>愛媛・宇和島の戸島ぶりと伊達真鯛にこだわるお店。看板は鰤しゃぶと鯛めし。2026年11月16日オープン。</p>
+      <p class="info">📍 札幌市中央区北10条西14丁目2-1 ソウエンBRIDGE<br>🕐 ランチ 10:30〜13:30／ディナー 16:00〜22:00<br>📞 070-9149-5319</p>
+      <a class="btn" href="uwajima-basho.html">お店の紹介を見る</a>
+    </div>
+  </div>
+  <div class="empty" id="empty">この条件のお店は、まだありません。<br>お店は少しずつ増やしていきます。</div>
+
+  <a class="back" href="index.html">← トップページへ戻る</a>
+</main>
+<footer>© 2026 chukey</footer>
+
+<div style="margin:24px 18px 8px;padding:14px;background:#FFF7EE;border:1px solid #E8C9A8;border-radius:10px;text-align:center;">
+<p style="margin:0 0 10px;font-weight:bold;color:#B33A2B;">このページをシェアする</p>
+<a href="https://twitter.com/intent/tweet?text=%E3%81%8A%E5%BA%97%E3%82%92%E6%8E%A2%E3%81%99%EF%BD%9Cchukey%20%E3%81%AE%E3%83%9B%E3%83%BC%E3%83%A0%E3%83%9A%E3%83%BC%E3%82%B8&amp;url=https%3A%2F%2Fchukey-channel.github.io%2Fhomepage%2Fshops.html" target="_blank" rel="noopener" style="display:inline-block;margin:0 6px 6px;padding:8px 18px;background:#000;color:#fff;border-radius:20px;text-decoration:none;font-weight:bold;">Xでシェア</a>
+<a href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fchukey-channel.github.io%2Fhomepage%2Fshops.html" target="_blank" rel="noopener" style="display:inline-block;margin:0 6px 6px;padding:8px 18px;background:#06C755;color:#fff;border-radius:20px;text-decoration:none;font-weight:bold;">LINEで送る</a>
+</div>
+<script data-goatcounter="https://chukey.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var area = "all", genre = "all";
+  var shops = document.querySelectorAll("#list .shop");
+  var count = document.getElementById("count");
+  var empty = document.getElementById("empty");
+  function apply() {
+    var n = 0;
+    shops.forEach(function (s) {
+      var ok = (area === "all" || s.dataset.area === area) && (genre === "all" || s.dataset.genre === genre);
+      s.style.display = ok ? "" : "none";
+      if (ok) n++;
+    });
+    count.textContent = n + "件のお店";
+    empty.style.display = n === 0 ? "block" : "none";
+  }
+  function wire(id, attr, set) {
+    var box = document.getElementById(id);
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      box.querySelectorAll(".fbtn").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      set(b.dataset[attr]);
+      apply();
+    });
+  }
+  wire("areaBtns", "area", function (v) { area = v; });
+  wire("genreBtns", "genre", function (v) { genre = v; });
+  apply();
+})();
+</script>
+</body>
+</html>
